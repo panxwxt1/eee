@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจัดการยืม-คืนอุปกรณ์</title>
+<style>
+:root{--navy:#17345c;--blue:#2864c5;--pale:#eef4ff;--ink:#243247;--muted:#718096;--line:#e5eaf1;--bg:#f5f7fb;--green:#16865b;--red:#c74444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#17345c,#2864c5);color:white;padding:28px 5vw 34px}
+header .tag{font-size:12px;opacity:.8;letter-spacing:1px}h1{margin:8px 0;font-size:clamp(23px,4vw,34px)}header p{margin:0;color:#e1ebff}
+main{max-width:1120px;margin:-16px auto 40px;padding:0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 20px #1b35530a}
+.stat{padding:18px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:7px;color:var(--navy)}
+.panel{padding:22px;margin-bottom:18px}.panel h2{font-size:19px;margin:0 0 16px;color:var(--navy)}
+.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+label{display:block;font-size:13px;color:#536174;margin-bottom:6px}
+input,select{width:100%;padding:11px 12px;border:1px solid #d8e0eb;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #c8dcff;border-color:var(--blue)}
+.actions{display:flex;gap:9px;align-items:end;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:var(--pale);color:var(--blue)}.danger{background:#fff0f0;color:var(--red)}button:hover{filter:brightness(.97)}
+.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}.toolbar input{max-width:330px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:#68778b;font-weight:600;background:#fafbfd}tbody tr:hover{background:#fbfdff}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;background:#e9f7f0;color:var(--green)}.status.out{background:#fff4df;color:#a66b09}
+.rowbtn{padding:7px 10px;font-size:12px;margin:2px}
+.empty{text-align:center;color:var(--muted);padding:28px}
+.info{background:#f0f6ff;border:1px solid #d9e7ff;border-radius:12px;padding:15px 17px;font-size:13px;line-height:1.7}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 0 25px}
+@media(max-width:760px){.formgrid{grid-template-columns:repeat(2,1fr)}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:22px}.tablewrap{overflow-x:auto}table{min-width:700px}.toolbar{align-items:stretch;flex-direction:column}.toolbar input{max-width:none}}
+@media(max-width:420px){.formgrid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="tag">DATABASE PROJECT · กิจกรรมที่ 8</div>
+  <h1>ระบบจัดการยืม–คืนอุปกรณ์</h1>
+  <p>บันทึกข้อมูลอุปกรณ์ ผู้ยืม และสถานะการคืนอย่างเป็นระบบ</p>
+</header>
+<main>
+  <section class="stats">
+    <div class="stat"><small>รายการทั้งหมด</small><strong id="total">0</strong></div>
+    <div class="stat"><small>กำลังถูกยืม</small><strong id="borrowed">0</strong></div>
+    <div class="stat"><small>คืนแล้ว</small><strong id="returned">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formTitle">＋ เพิ่มรายการยืมอุปกรณ์</h2>
+    <form id="recordForm">
+      <div class="formgrid">
+        <div><label for="student">ชื่อผู้ยืม</label><input id="student" required maxlength="60" placeholder="เช่น ภานุวัฒน์"></div>
+        <div><label for="item">ชื่ออุปกรณ์</label><input id="item" required maxlength="60" placeholder="เช่น เมาส์คอมพิวเตอร์"></div>
+        <div><label for="date">วันที่ยืม</label><input id="date" type="date" required></div>
+        <div><label for="status">สถานะ</label><select id="status"><option value="ยืมอยู่">ยืมอยู่</option><option value="คืนแล้ว">คืนแล้ว</option></select></div>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button class="primary" type="submit" id="saveBtn">บันทึกข้อมูล</button>
+        <button class="secondary" type="button" id="cancelBtn" hidden>ยกเลิกแก้ไข</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <h2 style="margin:0">รายการยืม–คืนทั้งหมด</h2>
+      <input id="search" type="search" placeholder="ค้นหาชื่อผู้ยืมหรืออุปกรณ์...">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>ลำดับ</th><th>ชื่อผู้ยืม</th><th>อุปกรณ์</th><th>วันที่ยืม</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+        <tbody id="records"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>วัตถุประสงค์และความปลอดภัยของฐานข้อมูล</h2>
+    <div class="info">
+      <b>วัตถุประสงค์:</b> ใช้เก็บข้อมูลการยืม–คืนอุปกรณ์ของห้องเรียน ช่วยตรวจสอบว่าใครยืมอุปกรณ์อะไรและคืนแล้วหรือยัง ลดการสูญหายของข้อมูลและทำให้ค้นหารายการได้ง่ายขึ้น<br>
+      <b>ข้อมูลที่จัดเก็บ:</b> ชื่อผู้ยืม ชื่ออุปกรณ์ วันที่ยืม และสถานะการคืน<br>
+      <b>แนวทางรักษาความปลอดภัย:</b> จำกัดสิทธิ์ผู้ใช้งานตามหน้าที่ ไม่เปิดเผยข้อมูลส่วนบุคคล สำรองข้อมูลสม่ำเสมอ และใช้รหัสผ่านที่คาดเดายากเมื่อพัฒนาระบบจริง
+    </div>
+  </section>
+  <footer>ผลงานตัวอย่างวิชาเทคโนโลยี 4 · สามารถเพิ่ม แก้ไข ลบ และค้นหาข้อมูลได้</footer>
+</main>
+<script>
+const KEY='classroomBorrowRecordsV1';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+let editing=null;
+const $=id=>document.getElementById(id);
+$('date').value=new Date().toISOString().slice(0,10);
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+  $('total').textContent=data.length;
+  $('borrowed').textContent=data.filter(x=>x.status==='ยืมอยู่').length;
+  $('returned').textContent=data.filter(x=>x.status==='คืนแล้ว').length;
+  const q=$('search').value.trim().toLowerCase();
+  const list=data.filter(x=>(x.student+' '+x.item).toLowerCase().includes(q));
+  $('records').innerHTML=list.length?list.map((x)=>`<tr>
+    <td>${data.indexOf(x)+1}</td><td>${safe(x.student)}</td><td>${safe(x.item)}</td><td>${safe(x.date)}</td>
+    <td><span class="status ${x.status==='ยืมอยู่'?'out':''}">${safe(x.status)}</span></td>
+    <td><button class="secondary rowbtn" onclick="editRecord('${x.id}')">แก้ไข</button><button class="danger rowbtn" onclick="deleteRecord('${x.id}')">ลบ</button></td>
+  </tr>`).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีข้อมูล หรือไม่พบรายการที่ค้นหา</td></tr>';
+}
+$('recordForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const record={student:$('student').value.trim(),item:$('item').value.trim(),date:$('date').value,status:$('status').value};
+  if(!record.student||!record.item||!record.date)return;
+  if(editing){data=data.map(x=>x.id===editing?{...x,...record}:x);editing=null}
+  else data.unshift({id:crypto.randomUUID(),...record});
+  $('recordForm').reset();$('date').value=new Date().toISOString().slice(0,10);
+  $('formTitle').textContent='＋ เพิ่มรายการยืมอุปกรณ์';$('saveBtn').textContent='บันทึกข้อมูล';$('cancelBtn').hidden=true;
+  persist();
+});
+window.editRecord=id=>{
+  const x=data.find(r=>r.id===id);if(!x)return;
+  editing=id;$('student').value=x.student;$('item').value=x.item;$('date').value=x.date;$('status').value=x.status;
+  $('formTitle').textContent='แก้ไขรายการ';$('saveBtn').textContent='บันทึกการแก้ไข';$('cancelBtn').hidden=false;
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.deleteRecord=id=>{
+  if(confirm('ต้องการลบรายการนี้ใช่หรือไม่?')){data=data.filter(x=>x.id!==id);if(editing===id)cancelEdit();persist()}
+};
+function cancelEdit(){editing=null;$('recordForm').reset();$('date').value=new Date().toISOString().slice(0,10);$('formTitle').textContent='＋ เพิ่มรายการยืมอุปกรณ์';$('saveBtn').textContent='บันทึกข้อมูล';$('cancelBtn').hidden=true}
+$('cancelBtn').addEventListener('click',cancelEdit);
+$('search').addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
